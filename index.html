@@ -5575,6 +5575,9 @@ const INSUMOS_DEFAULT={
   // de catálogo, que es como se compran; los colchones a medida la cubican por su densidad.
   cab2plFijo:1500,
   extra200:10,
+  // cm que se le suman a la cabecera por cada 10 cm de largo sobre 1,90 m. En 0, la cabecera
+  // mide lo mismo en un colchón de 1,90 que en uno de 2,00 (así se compra a Espumatex).
+  cabExtraPor10cm:0,
   // Faja de tela
   telaRollo:1350,
   telaAnchoUtil:135,
@@ -5765,13 +5768,14 @@ function costoLingotes(largoCm,densKey){
 function anchoCabecera(plaza){
   return ({'1pl':insumos.cab1pl,'15pl':insumos.cab15pl,'2pl':insumos.cab2pl,king:insumos.cabKing})[plaza]||0;
 }
+// Cabeceras más anchas en colchones más largos, si así se configura en Insumos (por defecto no).
+function extraCabecera(largoCm){return Math.max(0,(largoCm-190)/10*(+insumos.cabExtraPor10cm||0))}
 // Cabeceras: 2 unidades, ancho según plaza × 15 × 7 (cubicado)
 function costoCabeceras(plaza,largoCm,densKey){
   let anchoCab=anchoCabecera(plaza);
-  // El de 2.00 m lleva 5 cm más de cabecera que el de 1.90 m. Antes ese ajuste solo se
-  // aplicaba si el largo era exactamente 200, así que un colchón a medida (195, 210) no
-  // lo recibía. Ahora se interpola con la misma proporción: 190→+0, 200→+5, 210→+10.
-  anchoCab+=Math.max(0,(largoCm-190)/10*5);
+  // Antes el de 2,00 m llevaba siempre 5 cm más de cabecera. Las cabeceras de Espumatex se
+  // compran de la misma medida para 1,90 y 2,00, así que ese extra ahora es un insumo y va en 0.
+  anchoCab+=extraCabecera(largoCm);
   const vol=(anchoCab/100)*(insumos.lingoteAncho/100)*(insumos.cabAlto/100);
   return 2*vol*precioEspumaM3(densKey||'D21cortes');
 }
@@ -5897,7 +5901,7 @@ function calcularCosto(modelo,tam,recetaOverride){
       desglose.push({lbl:`Cabeceras 2× (precio fijo $${fmt2(insumos.cab2plFijo)})`,val:2*insumos.cab2plFijo,iva:ivaDe('espuma'),esEspuma:true,dimensionada:true});
     }else{
       const cCab=costoCabeceras(tam.plaza,tam.largo,r.cabeceraD);
-      const anchoCabDesc=Math.round(anchoCabecera(tam.plaza)+Math.max(0,(tam.largo-190)/10*5));
+      const anchoCabDesc=Math.round(anchoCabecera(tam.plaza)+extraCabecera(tam.largo));
       desglose.push({lbl:`Cabeceras 2× ${anchoCabDesc}×${insumos.lingoteAncho}×${insumos.cabAlto} cm (${nombreDensidad(r.cabeceraD)})`,val:cCab,iva:ivaDe('espuma'),esEspuma:true,dimensionada:esDensidadCortes(r.cabeceraD)});
     }
   }
@@ -6042,7 +6046,7 @@ const NOMBRE_INSUMO={
   telaAnchoUtil:'Ancho útil del rollo (cm)',
   lingoteAlto:'Lingote alto (cm)',lingoteAncho:'Lingote ancho (cm)',lingoteLargo:'Lingote largo (cm)',
   cabAlto:'Cabecera alto (cm)',cab1pl:'Cabecera 1 plaza (cm)',cab15pl:'Cabecera 1.5 plazas (cm)',
-  cab2pl:'Cabecera 2 plazas (cm)',cabKing:'Cabecera King (cm)',cab2plFijo:'Cabecera 2 plazas armada'
+  cab2pl:'Cabecera 2 plazas (cm)',cabKing:'Cabecera King (cm)',cabExtraPor10cm:'Cabecera extra por 10 cm de largo (cm)',cab2plFijo:'Cabecera 2 plazas armada'
 };
 function nombreInsumo(path){
   if(NOMBRE_INSUMO[path])return NOMBRE_INSUMO[path];
@@ -6054,7 +6058,7 @@ function nombreInsumo(path){
 }
 // Algunos "insumos" son porcentajes o medidas, no pesos: mostrarlos con $ confunde.
 const INSUMOS_PORCENTAJE=['mermaEspumaPct','tapasRecargo','fajaMargen','cintaMargen'];
-const INSUMOS_CM=['resorteAlto','fajaMargenAlto','telaAnchoUtil','lingoteAlto','lingoteAncho','lingoteLargo','cabAlto','cab1pl','cab15pl','cab2pl','cabKing'];
+const INSUMOS_CM=['resorteAlto','fajaMargenAlto','telaAnchoUtil','lingoteAlto','lingoteAncho','lingoteLargo','cabAlto','cab1pl','cab15pl','cab2pl','cabKing','cabExtraPor10cm'];
 function fmtValorInsumo(campo,valor){
   if(INSUMOS_PORCENTAJE.includes(campo))return (Math.round((valor||0)*10)/10)+'%';
   if(INSUMOS_CM.includes(campo))return (Math.round((valor||0)*10)/10)+' cm';
@@ -6609,6 +6613,7 @@ function renderCalculadora(){
       </div>
       <div class="row3" style="margin-top:8px">
         <div class="field"><label>Lingote largo (cm)</label><input type="number" step="1" min="0" value="${insumos.lingoteLargo||0}" onchange="updInsumoCalc('lingoteLargo',this.value)"></div>
+        <div class="field"><label>Cabecera extra por cada 10 cm sobre 1,90 (cm)</label><input type="number" step="0.5" min="0" value="${insumos.cabExtraPor10cm||0}" onchange="updInsumoCalc('cabExtraPor10cm',this.value)"></div>
       </div>
       <div class="muted" style="font-size:11px;margin:12px 0 6px">Ancho de la cabecera, según la plaza</div>
       <div class="row3">
