@@ -5627,7 +5627,7 @@ const RECETAS_DEFAULT={
 // abajo). Vive acá arriba porque `recetas` se normaliza al cargar el archivo, antes de llegar
 // a esa sección, y un const declarado después todavía no existe en ese momento.
 const RECETA_BASE={base:'espuma',tapaArriba:'acolchada',tnt:0,costuras:2,perfil:'soft',
-  lingotes:0,lingoteD:'D21cortes',cabeceras:0,cabeceraD:'D21cortes'};
+  lingotes:0,lingoteD:'D60cortes',cabeceras:0,cabeceraD:'D60cortes'};
 
 // Márgenes objetivo sobre el costo de fabricación. Viven en la config (no en el navegador),
 // así son los mismos en el computador y en el teléfono.
@@ -5896,7 +5896,8 @@ function calcularCosto(modelo,tam,recetaOverride){
     // cerrado ($1.500 c/u): a veces se pide en otras medidas, así que cubicar un ancho fijo
     // no representaría lo que de verdad se paga. Un colchón armado a medida sí se cubica —
     // si no, elegirle la densidad a la cabecera no haría nada justo en el tamaño más vendido.
-    const cabFija=tam.plaza==='2pl'&&!!RECETAS_DEFAULT[modelo]&&!recetaOverride;
+    // Con el precio cerrado en 0, la de 2 plazas se cubica igual que las demás, con su densidad.
+    const cabFija=tam.plaza==='2pl'&&!!RECETAS_DEFAULT[modelo]&&!recetaOverride&&(+insumos.cab2plFijo||0)>0;
     if(cabFija){
       desglose.push({lbl:`Cabeceras 2× (precio fijo $${fmt2(insumos.cab2plFijo)})`,val:2*insumos.cab2plFijo,iva:ivaDe('espuma'),esEspuma:true,dimensionada:true});
     }else{
@@ -6619,7 +6620,7 @@ function renderCalculadora(){
       <div class="row3">
         ${[['cab1pl','1 plaza'],['cab15pl','1.5 plazas'],['cab2pl','2 plazas'],['cabKing','King']].map(([k,l])=>`<div class="field"><label>${l} (cm)</label><input type="number" step="1" min="0" value="${insumos[k]||0}" onchange="updInsumoCalc('${k}',this.value)"></div>`).join('')}
       </div>
-      <div class="field" style="margin-top:12px"><label>Cabecera 2 plazas armada ($ c/u)</label><input type="number" min="0" value="${insumos.cab2plFijo||0}" onchange="updInsumoCalc('cab2plFijo',this.value)"></div>
+      <div class="field" style="margin-top:12px"><label>Cabecera 2 plazas armada ($ c/u, en 0 se cubica por densidad)</label><input type="number" min="0" value="${insumos.cab2plFijo||0}" onchange="updInsumoCalc('cab2plFijo',this.value)"></div>
       <div class="muted" style="font-size:11px;margin-top:8px">Los modelos de catálogo en 2 plazas llevan la cabecera comprada armada, a este precio cerrado. Un colchón a medida se cubica con el ancho de arriba y la densidad que le elijas.</div>
     </div>`;
     // Resortes
