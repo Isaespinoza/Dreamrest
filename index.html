@@ -5563,6 +5563,9 @@ const INSUMOS_DEFAULT={
   moCostura:1000,
   lingoteAlto:8,
   lingoteAncho:15,
+  // Largo del lingote: se compra siempre del mismo largo, sea el colchón de 1,90 o de 2,00 m.
+  // En 0 se usa el largo del colchón, como antes.
+  lingoteLargo:190,
   cabAlto:7,
   cab1pl:74,
   cab15pl:89,
@@ -5723,7 +5726,7 @@ function ivaDe(k){
 // Los cortes se compran cubicados (lingotes, cabeceras), no en lámina: por eso en la lista
 // del proveedor esa fila no tiene valor por cm.
 function esDensidadCortes(densKey){return /cortes/i.test(densKey)}
-const NOMBRE_DENSIDAD={D21laminas:'D21 láminas',D21cortes:'D21 cortes'};
+const NOMBRE_DENSIDAD={D21laminas:'D21 láminas',D21cortes:'D21 cortes',D60cortes:'D60 aglomerado'};
 function nombreDensidad(k){return NOMBRE_DENSIDAD[k]||k}
 
 function precioTapa(ancho){
@@ -5749,8 +5752,9 @@ function costoLamina(densKey,espesorCm,anchoCm,largoCm){
 
 // Lingotes: 2 unidades, largo del colchón × ancho × alto. La densidad la trae la receta
 // (antes estaba fija en D21 cortes, así que un colchón con lingote más firme no se podía costear).
+function largoLingote(largoCm){return insumos.lingoteLargo>0?insumos.lingoteLargo:largoCm}
 function costoLingotes(largoCm,densKey){
-  const largoReal=largoCm; // 190 o 200
+  const largoReal=largoLingote(largoCm);
   const vol=(largoReal/100)*(insumos.lingoteAncho/100)*(insumos.lingoteAlto/100);
   return 2*vol*precioEspumaM3(densKey||'D21cortes');
 }
@@ -5881,7 +5885,7 @@ function calcularCosto(modelo,tam,recetaOverride){
   }
   if(r.lingotes){
     const cLing=costoLingotes(tam.largo,r.lingoteD);
-    desglose.push({lbl:`Lingotes 2× ${tam.largo}×${insumos.lingoteAncho}×${insumos.lingoteAlto} cm (${nombreDensidad(r.lingoteD)})`,val:cLing,iva:ivaDe('espuma'),esEspuma:true,dimensionada:esDensidadCortes(r.lingoteD)});
+    desglose.push({lbl:`Lingotes 2× ${largoLingote(tam.largo)}×${insumos.lingoteAncho}×${insumos.lingoteAlto} cm (${nombreDensidad(r.lingoteD)})`,val:cLing,iva:ivaDe('espuma'),esEspuma:true,dimensionada:esDensidadCortes(r.lingoteD)});
   }
   if(r.cabeceras){
     // La cabecera de 2 plazas de los tres modelos de catálogo se compra armada a precio
@@ -6033,7 +6037,10 @@ const NOMBRE_INSUMO={
   mermaEspumaPct:'Merma de espuma (%)',gastoIndirecto:'Gasto indirecto por colchón',
   tapasRecargo:'Recargo tapas (%)',
   resorteAlto:'Alto del resorte (cm)',fajaMargenAlto:'Margen de costura de la faja (cm)',
-  telaAnchoUtil:'Ancho útil del rollo (cm)'
+  telaAnchoUtil:'Ancho útil del rollo (cm)',
+  lingoteAlto:'Lingote alto (cm)',lingoteAncho:'Lingote ancho (cm)',lingoteLargo:'Lingote largo (cm)',
+  cabAlto:'Cabecera alto (cm)',cab1pl:'Cabecera 1 plaza (cm)',cab15pl:'Cabecera 1.5 plazas (cm)',
+  cab2pl:'Cabecera 2 plazas (cm)',cabKing:'Cabecera King (cm)',cab2plFijo:'Cabecera 2 plazas armada'
 };
 function nombreInsumo(path){
   if(NOMBRE_INSUMO[path])return NOMBRE_INSUMO[path];
@@ -6045,7 +6052,7 @@ function nombreInsumo(path){
 }
 // Algunos "insumos" son porcentajes o medidas, no pesos: mostrarlos con $ confunde.
 const INSUMOS_PORCENTAJE=['mermaEspumaPct','tapasRecargo','fajaMargen','cintaMargen'];
-const INSUMOS_CM=['resorteAlto','fajaMargenAlto','telaAnchoUtil'];
+const INSUMOS_CM=['resorteAlto','fajaMargenAlto','telaAnchoUtil','lingoteAlto','lingoteAncho','lingoteLargo','cabAlto','cab1pl','cab15pl','cab2pl','cabKing'];
 function fmtValorInsumo(campo,valor){
   if(INSUMOS_PORCENTAJE.includes(campo))return (Math.round((valor||0)*10)/10)+'%';
   if(INSUMOS_CM.includes(campo))return (Math.round((valor||0)*10)/10)+' cm';
@@ -6592,11 +6599,14 @@ function renderCalculadora(){
     // Medidas de las piezas que se piden dimensionadas. De acá sale el volumen que se multiplica
     // por el precio de la densidad elegida en cada receta.
     html+=`<div class="card"><h4 style="margin-bottom:4px">📏 Piezas cortadas</h4>
-      <div class="muted" style="font-size:11px;margin-bottom:10px">Los lingotes y las cabeceras se piden cortados y se pagan por volumen. Estas medidas, por el precio de la densidad que tenga la receta, dan su costo. El largo del lingote lo pone el colchón; el ancho de la cabecera, la plaza.</div>
+      <div class="muted" style="font-size:11px;margin-bottom:10px">Los lingotes y las cabeceras se piden cortados y se pagan por volumen. Estas medidas, por el precio de la densidad que tenga la receta, dan su costo. El lingote es siempre del largo de abajo (en 0, toma el largo del colchón); el ancho de la cabecera lo pone la plaza.</div>
       <div class="row3">
         <div class="field"><label>Lingote alto (cm)</label><input type="number" step="0.5" min="0" value="${insumos.lingoteAlto||0}" onchange="updInsumoCalc('lingoteAlto',this.value)"></div>
         <div class="field"><label>Lingote ancho (cm)</label><input type="number" step="0.5" min="0" value="${insumos.lingoteAncho||0}" onchange="updInsumoCalc('lingoteAncho',this.value)"></div>
         <div class="field"><label>Cabecera alto (cm)</label><input type="number" step="0.5" min="0" value="${insumos.cabAlto||0}" onchange="updInsumoCalc('cabAlto',this.value)"></div>
+      </div>
+      <div class="row3" style="margin-top:8px">
+        <div class="field"><label>Lingote largo (cm)</label><input type="number" step="1" min="0" value="${insumos.lingoteLargo||0}" onchange="updInsumoCalc('lingoteLargo',this.value)"></div>
       </div>
       <div class="muted" style="font-size:11px;margin:12px 0 6px">Ancho de la cabecera, según la plaza</div>
       <div class="row3">
@@ -6894,7 +6904,7 @@ function editorPiezasCortadas(destino,r){
       </div>`:''}
     </div>`;
   return `<div style="margin-top:14px"><label>Piezas cortadas</label>
-    ${fila('lingotes','lingoteD','🪵 Lingotes (2×)',`${insumos.lingoteAlto} × ${insumos.lingoteAncho} cm por el largo del colchón, según Insumos.`)}
+    ${fila('lingotes','lingoteD','🪵 Lingotes (2×)',`${insumos.lingoteAlto} × ${insumos.lingoteAncho} × ${insumos.lingoteLargo>0?insumos.lingoteLargo+' cm':'el largo del colchón'}, según Insumos.`)}
     ${fila('cabeceras','cabeceraD','🛡️ Cabeceras (2×)',`${insumos.cabAlto} × ${insumos.lingoteAncho} cm. El ancho lo pone la plaza del colchón y se configura en Insumos.${destino==='crear'?'':` En 2 plazas la cabecera se compra armada a $${fmt2(insumos.cab2plFijo)} c/u, así que en ese tamaño la densidad no entra al cálculo.`}`)}
   </div>`;
 }
