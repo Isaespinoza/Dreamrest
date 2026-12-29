@@ -5908,7 +5908,9 @@ function calcularCosto(modelo,tam,recetaOverride){
     if(!(capa.cm>0))return;
     const pos=nCapas===1?'':i===0?' (arriba)':i===nCapas-1?' (abajo)':' (medio)';
     const dimensionada=capa.tipo==='cortes'||esDensidadCortes(capa.d);
-    const precioM3=capa.tipo==='cortes'?precioEspumaM3('D21cortes'):precioEspumaM3(capa.d);
+    // Una capa cortada se cobra al precio de su propia densidad de cortes (D21 o D60); solo si
+    // la densidad elegida es de lámina y la capa viene marcada como corte, se usa D21 cortes.
+    const precioM3=(capa.tipo==='cortes'&&!esDensidadCortes(capa.d))?precioEspumaM3('D21cortes'):precioEspumaM3(capa.d);
     const val=(anchoM*largoM*(capa.cm/100))*precioM3;
     const nom=(r.base==='espuma'&&nCapas===1)?'Espuma bloque':`Capa ${i+1}${pos}`;
     desglose.push({lbl:`${nom} ${capa.cm}cm ${nombreDensidad(capa.d)}${dimensionada?' (dimensionada)':''}`,val,iva:ivaDe('espuma'),esEspuma:true,dimensionada});
